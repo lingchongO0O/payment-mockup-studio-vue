@@ -1,0 +1,10 @@
+node_modules
+dist
+.mimosa/
+.runtime
+.workbuddy/
+artifacts
+*.tsbuildinfo
+*.cmd
+Docs/
+tests/

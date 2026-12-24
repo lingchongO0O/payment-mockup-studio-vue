@@ -1,0 +1,37 @@
+{
+  "name": "payment-mockup-studio-vue",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5190",
+    "start": "node scripts/app-service.mjs start",
+    "stop": "node scripts/app-service.mjs stop",
+    "app:status": "node scripts/app-service.mjs status",
+    "build": "vue-tsc --noEmit && vite build",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node scripts/verify-v2.mjs",
+    "format": "prettier --write src tests scripts vite.config.ts vitest.config.ts tsconfig.json package.json",
+    "format:check": "prettier --check src tests scripts vite.config.ts vitest.config.ts tsconfig.json package.json"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-sc": "^5.3.2",
+    "dexie": "^4.4.7",
+    "html-to-image": "^1.11.13",
+    "vue": "^3.5.48",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "fake-indexeddb": "^6.2.9",
+    "prettier": "^3.10.3",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
+  }
+}
