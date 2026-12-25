@@ -6,6 +6,16 @@
 
 > 仅供界面原型、排版演示和测试数据制作。生成的图片不代表真实交易或支付凭证；项目没有支付能力，也不应被用于伪造交易记录。
 
+## GitHub Pages 部署
+
+仓库包含 GitHub Actions 工作流 `.github/workflows/deploy-pages.yml`。将代码推送到 `chore/initial-vue-project` 分支后会自动运行；也可以在 GitHub 仓库的 **Actions → Deploy to GitHub Pages → Run workflow** 手动触发。
+
+首次部署前，在 GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。构建成功后，可从该工作流的部署任务或 **Settings → Pages** 获取站点地址。项目站点通常为 `https://<用户名>.github.io/<仓库名>/`；如果仓库名是 `<用户名>.github.io`，地址则为 `https://<用户名>.github.io/`。
+
+工作流使用 Node.js 22 执行 `npm ci` 和 `npm run build`，再发布 `dist/`，无需把构建产物提交到仓库。当前 Vite 使用相对资源路径，适用于 Pages 项目子目录。
+
+线上站点的草稿和主题偏好保存在访问者当前浏览器的 IndexedDB / localStorage 中，按站点 origin 隔离；它们不会与 `http://127.0.0.1:5190/` 的本地开发数据共享，也不会自动同步到其他设备或浏览器。
+
 ## 快速开始
 
 环境：Windows / macOS / Linux，推荐 Node.js 22 LTS。本机实测 Node.js `22.22.3`；Vite 8 要求 Node.js `>=22.12`（或 `^20.19`），不要使用更老的 Node。
