@@ -87,7 +87,9 @@ export async function runBoundaries({
   await page
     .locator("[data-template=wechat-details][aria-current=page]")
     .waitFor();
-  assert.equal(await page.locator('input[type="file"]').count(), 0);
+  await page.locator('[data-style="legacy"]').click();
+  await page.locator('[data-style="legacy"][aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('input[type="file"]').count(), 1);
   const avatars = page
     .getByRole("group", { name: "商家头像", exact: true })
     .getByRole("button");
@@ -113,7 +115,7 @@ export async function runBoundaries({
     path: resolve(artifacts, channel + "-pending-save.png"),
   });
   report.checks.push(
-    "只提供内置头像；持久化失败时仍能用当前内存头像快照完成导出",
+    "原版支持上传和内置头像；持久化失败时仍能用当前内存头像快照完成导出",
   );
   await page.evaluate(() => {
     IDBObjectStore.prototype.put = window.originalPut;

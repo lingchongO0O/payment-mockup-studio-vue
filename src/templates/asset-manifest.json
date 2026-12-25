@@ -1018,5 +1018,35 @@
     "height": 281,
     "bytes": 32715,
     "sha256": "d5a6fff9ba1f2824c372ba8018fddbd64ddc4c68c43ed23296a8db47f4c4ba5a"
+  },
+  "builtin-b6daac992a91a2a7a6db": {
+    "id": "builtin-b6daac992a91a2a7a6db",
+    "path": "assets/templates/wechat-details/icons/bag.png",
+    "name": "templates/wechat-details/icons/bag.png",
+    "mime": "image/png",
+    "width": 444,
+    "height": 444,
+    "bytes": 22225,
+    "sha256": "139de92149e692a5d21ecb2145f2df7b9d95b95d6ea88745951a408085a9a5fe"
+  },
+  "builtin-42a7bda8161404b3838b": {
+    "id": "builtin-42a7bda8161404b3838b",
+    "path": "assets/templates/wechat-details/icons/ride.png",
+    "name": "templates/wechat-details/icons/ride.png",
+    "mime": "image/png",
+    "width": 444,
+    "height": 444,
+    "bytes": 46442,
+    "sha256": "56319004a7b82983fa58a44a1a5b0e4f56f3eef4141bfe6762349928e03302ff"
+  },
+  "builtin-712711af3f46f3d5951a": {
+    "id": "builtin-712711af3f46f3d5951a",
+    "path": "assets/templates/wechat-details/icons/sky.png",
+    "name": "templates/wechat-details/icons/sky.png",
+    "mime": "image/png",
+    "width": 444,
+    "height": 444,
+    "bytes": 14817,
+    "sha256": "961c6a91ac0e08f0f36ddac20e1ee5e1a1c0d5295e72c8c76dc2a9db74d70639"
   }
 }

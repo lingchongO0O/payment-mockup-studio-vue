@@ -12,6 +12,7 @@ import {
   type DesignNode,
   type Item,
 } from "../../types/design";
+import { wechatScene, type WechatPart } from "./wechatScene";
 import { compileDocument } from "./definitions";
 import type { GroupId, QuickDraft } from "./model";
 
@@ -68,6 +69,7 @@ export interface ResolvedQuickScene {
   diagnostics: LayoutDiagnostic[];
   width: number;
   height: number;
+  wechat?: WechatPart[];
   presetRows: PresetRows[];
   measure: Measure;
 }
@@ -189,6 +191,13 @@ export function compileQuickScene(
   for (const n of input.components)
     if (fallbackFonts.has(n.props.fontFamily))
       n.props.fontFamily = "Microsoft YaHei";
+  if (draft.content.style && draft.content.style !== "legacy")
+    return wechatScene(
+      input,
+      draft.content,
+      measure,
+      fallbackFonts.has("PingFang") ? "Microsoft YaHei" : "PingFang",
+    );
   // 2. 计算基础布局。rows 存放自定义条目行，presetRows 存放预置列表的测量行。
   const d = resolveLayout(input, measure),
     rows: QuickSceneRow[] = [],

@@ -1,3 +1,4 @@
+import { makeWechatDefinition } from "./wechatStyles";
 import { builtinAssets, builtinId } from "../../services/builtin-assets";
 import { builtins, status } from "../../templates/builtins";
 import type { DesignDocument, DesignNode, Item } from "../../types/design";
@@ -7,6 +8,7 @@ import type {
   TemplateId,
   GroupId,
   FieldValue,
+  WechatStyle,
 } from "./model";
 
 /**
@@ -433,7 +435,17 @@ function build(index: number): TemplateDefinition {
 }
 // 模块加载时一次性把 7 套模板都编译成可编辑定义。
 export const definitions = builtins.map((_, i) => build(i));
-export function getDefinition(id: TemplateId) {
+const wechat = definitions.find((d) => d.id === "wechat-details")!;
+wechat.name = "微信支付详情";
+const variants = {
+  "merchant-payment": makeWechatDefinition(wechat, "merchant-payment"),
+  "qr-bill": makeWechatDefinition(wechat, "qr-bill"),
+  "qr-detail": makeWechatDefinition(wechat, "qr-detail"),
+  legacy: wechat,
+};
+definitions[definitions.indexOf(wechat)] = variants["merchant-payment"];
+export function getDefinition(id: TemplateId, style?: WechatStyle) {
+  if (id === "wechat-details" && style) return variants[style];
   const d = definitions.find((d) => d.id === id);
   if (!d) throw new Error("未知模板");
   return d;
@@ -445,7 +457,10 @@ export function getDefinition(id: TemplateId) {
  * 3. 处理少量模板特有的联动（助力图标显隐、支付宝账单场景同步）。
  */
 export function compileDocument(draft: QuickDraft): DesignDocument {
-  const definition = getDefinition(draft.templateId),
+  const definition = getDefinition(
+      draft.templateId,
+      draft.content.style ?? "legacy",
+    ),
     d = structuredClone(definition.document),
     c = draft.content;
   for (const n of d.components) {
@@ -466,7 +481,10 @@ export function compileDocument(draft: QuickDraft): DesignDocument {
   }
   // 逐字段回填：字段可能落在节点自身属性上，也可能落在某个列表条目上。
   for (const f of definition.fields) {
-    const n = d.components.find((n) => n.id === f.nodeId)!;
+    const n = d.components.find((n) => n.id === f.nodeId);
+    // 新版微信详情的文本由 wechatScene 测量，仅图片和状态栏使用通用节点。
+    if (!n && c.style && c.style !== "legacy") continue;
+    if (!n) throw new Error("模板节点缺失：" + f.nodeId);
     const target = f.itemId
       ? ((n.props[n.type === "StatusBar" ? "icons" : "items"] as Item[]).find(
           (i) => i.id === f.itemId,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { styleChoices } from "./wechatStyles";
 import { definitions } from "./definitions";
 import { builtinURLs } from "../../services/builtin-assets";
 import { useQuickEditor } from "../../composables/useQuickEditor";
@@ -77,6 +78,9 @@ const {
   continueRecent,
   switchTemplate,
   selectService,
+  selectStyle,
+  localURLs,
+  upload,
   confirmReload,
 } = useQuickEditor();
 
@@ -161,7 +165,11 @@ function addInfo(group: keyof typeof groups) {
     <main v-else class="quick-body">
       <div class="quick-columns">
         <nav class="quick-tabs" aria-label="模板">
-          <details v-for="(name, i) in ['模板库', '账单服务']" :key="name" open>
+          <details
+            v-for="(name, i) in ['模板库', '微信支付详情']"
+            :key="name"
+            open
+          >
             <summary :title="name" @click="onSummaryClick">
               <span aria-hidden="true">{{ i ? "▤" : "▦" }}</span>
               <b>{{ name }}</b>
@@ -181,14 +189,15 @@ function addInfo(group: keyof typeof groups) {
               </template>
               <template v-else>
                 <button
-                  v-for="choice in serviceChoices"
+                  v-for="choice in styleChoices"
                   :key="choice.id"
                   :disabled="transitioning || busy"
                   :aria-pressed="
                     d.templateId === 'wechat-details' &&
-                    visibilityOf('services.' + choice.id)
+                    d.content.style === choice.id
                   "
-                  @click="selectService(choice.id)"
+                  :data-style="choice.id"
+                  @click="selectStyle(choice.id)"
                 >
                   {{ choice.label }}
                 </button>
@@ -199,11 +208,21 @@ function addInfo(group: keyof typeof groups) {
 
         <section class="quick-form" aria-label="编辑截图内容">
           <div class="quick-history">
-            <button :disabled="!canUndo" @click="undo()">撤销</button>
-            <button :disabled="!canRedo" @click="undo(true)">重做</button>
+            <button
+              :disabled="!canUndo || busy || transitioning"
+              @click="undo()"
+            >
+              撤销
+            </button>
+            <button
+              :disabled="!canRedo || busy || transitioning"
+              @click="undo(true)"
+            >
+              重做
+            </button>
           </div>
           <fieldset
-            :key="d.templateId + '-' + inputEpoch"
+            :key="d.templateId + '-' + d.content.style + '-' + inputEpoch"
             :disabled="transitioning || busy"
           >
             <section
@@ -245,6 +264,22 @@ function addInfo(group: keyof typeof groups) {
                 </div>
 
                 <div
+                  v-if="group === 'other' && d.content.style === 'legacy'"
+                  class="quick-field"
+                >
+                  账单服务
+                  <div>
+                    <button
+                      v-for="choice in serviceChoices"
+                      :key="choice.id"
+                      :aria-pressed="visibilityOf('services.' + choice.id)"
+                      @click="selectService(choice.id)"
+                    >
+                      {{ choice.label }}
+                    </button>
+                  </div>
+                </div>
+                <div
                   v-for="f in presetFields(group)"
                   :key="f.id"
                   class="quick-preset"
@@ -284,6 +319,16 @@ function addInfo(group: keyof typeof groups) {
                         <img alt="" :src="builtinURLs[a.assetId]" />
                       </button>
                     </div>
+                    <input
+                      v-if="
+                        d.templateId === 'wechat-details' &&
+                        f.nodeId === 'merchant-icon'
+                      "
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      :aria-label="'上传' + f.label"
+                      @change="upload($event, f.id)"
+                    />
                   </div>
                   <ContentInput
                     v-else
@@ -523,15 +568,16 @@ function addInfo(group: keyof typeof groups) {
                   transformOrigin: 'top left',
                 }"
               >
-                <QuickSceneRenderer :scene="scene" :assets="builtinURLs" />
+                <QuickSceneRenderer
+                  :scene="scene"
+                  :assets="{ ...builtinURLs, ...localURLs }"
+                />
               </div>
             </div>
           </div>
           <footer>
             {{ scene.width }} × {{ scene.height }} px · {{ scale }}x 导出 ·
-            {{
-              d.templateId === "alipay-details" ? "内容自动撑高" : "固定尺寸"
-            }}
+            {{ definition?.size.dynamicHeight ? "内容自动撑高" : "固定尺寸" }}
           </footer>
         </section>
       </div>

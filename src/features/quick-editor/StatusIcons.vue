@@ -28,9 +28,10 @@ const target = ref<{ zone: Zone; before?: string }>();
 const content = computed(() => props.draft.content);
 const order = computed(() => content.value.listOrder["statusbar.icons"] ?? []);
 const items = computed(() => {
-  const bar = getDefinition(props.draft.templateId).document.components.find(
-    (node) => node.type === "StatusBar",
-  );
+  const bar = getDefinition(
+    props.draft.templateId,
+    props.draft.content.style,
+  ).document.components.find((node) => node.type === "StatusBar");
   return (bar?.props.icons ?? []) as IconItem[];
 });
 

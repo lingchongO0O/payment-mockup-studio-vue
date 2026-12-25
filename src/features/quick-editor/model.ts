@@ -43,7 +43,18 @@ export interface CustomEntry {
  * - customEntries：三个分组下的自定义条目
  * - assets：图片字段的引用
  */
-export interface QuickContent {
+export const styles = [
+  "merchant-payment",
+  "qr-bill",
+  "qr-detail",
+  "legacy",
+] as const;
+export type WechatStyle = (typeof styles)[number];
+export interface QuickContent extends StyleContent {
+  style?: WechatStyle;
+  savedStyles?: Partial<Record<WechatStyle, StyleContent>>;
+}
+export interface StyleContent {
   fields: Record<string, FieldValue>;
   iconSides: Record<string, "left" | "right">;
   visibility: Record<string, boolean>;
@@ -76,6 +87,27 @@ const entry = z
     visible: z.boolean(),
   })
   .strict();
+const styleContent = z
+  .object({
+    fields: z.record(
+      key,
+      z.union([z.string().max(30000), z.number().finite(), z.boolean()]),
+    ),
+    iconSides: z.record(key, z.enum(["left", "right"])).optional(),
+    visibility: z.record(key, z.boolean()),
+    listOrder: z.record(key, z.array(key)),
+    customEntries: z.array(entry).max(300),
+    assets: z.record(
+      key,
+      z
+        .object({
+          source: z.enum(["builtin", "local"]),
+          id: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
 const schema = z
   .object({
     schemaVersion: z.literal(2),
@@ -84,25 +116,18 @@ const schema = z
     layoutVersion: z.literal(1),
     revision: z.number().int().nonnegative(),
     updatedAt: z.string().datetime(),
-    content: z
-      .object({
-        fields: z.record(
-          key,
-          z.union([z.string().max(30000), z.number().finite(), z.boolean()]),
-        ),
-        iconSides: z.record(key, z.enum(["left", "right"])).optional(),
-        visibility: z.record(key, z.boolean()),
-        listOrder: z.record(key, z.array(key)),
-        customEntries: z.array(entry).max(300),
-        assets: z.record(
-          key,
-          z
-            .object({
-              source: z.enum(["builtin", "local"]),
-              id: z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
-            })
-            .strict(),
-        ),
+    content: styleContent
+      .extend({
+        style: z.enum(styles).optional(),
+        savedStyles: z
+          .object({
+            "merchant-payment": styleContent.optional(),
+            "qr-bill": styleContent.optional(),
+            "qr-detail": styleContent.optional(),
+            legacy: styleContent.optional(),
+          })
+          .strict()
+          .optional(),
       })
       .strict(),
   })
@@ -120,8 +145,9 @@ export function fieldError(
   templateId: TemplateId,
   id: string,
   value: FieldValue,
+  style?: WechatStyle,
 ): string | undefined {
-  const f = getDefinition(templateId).fields.find((f) => f.id === id);
+  const f = getDefinition(templateId, style).fields.find((f) => f.id === id);
   if (!f || f.control === "image") return "未知字段";
   // 开关字段只接受布尔值。
   if (f.control === "toggle")
@@ -181,8 +207,22 @@ export function fieldError(
 export function validateQuickDraft(value: unknown): QuickDraft {
   const d = schema.parse(value) as QuickDraft,
     c = d.content,
-    def = getDefinition(d.templateId),
+    def = getDefinition(d.templateId, c.style ?? "legacy"),
     base = def.defaults;
+  if (d.templateId === "wechat-details") {
+    c.style ??= "legacy";
+    for (const [style, content] of Object.entries(c.savedStyles ?? {})) {
+      if (style === c.style || !content) throw new Error("样式快照无效");
+      const restored = validateQuickDraft({
+        ...d,
+        content: { ...content, style },
+      });
+      if (!content.iconSides) {
+        const { style: _, ...normalized } = restored.content;
+        c.savedStyles![style as WechatStyle] = normalized;
+      }
+    }
+  } else if (c.style || c.savedStyles) throw new Error("样式与模板不匹配");
   if (!c.iconSides) {
     const list = "statusbar.icons",
       old = c.listOrder[list];
@@ -232,7 +272,7 @@ export function validateQuickDraft(value: unknown): QuickDraft {
   )
     throw new Error("草稿包含未知或缺失字段");
   for (const [id, v] of Object.entries(c.fields)) {
-    const error = fieldError(d.templateId, id, v);
+    const error = fieldError(d.templateId, id, v, c.style);
     if (error) throw new Error(`${id}: ${error}`);
   }
   const ids = new Set<string>();
@@ -271,4 +311,41 @@ export function createQuickDraft(templateId: TemplateId): QuickDraft {
     updatedAt: new Date().toISOString(),
     content: structuredClone(definition.defaults),
   };
+}
+export function switchWechatStyle(
+  current: QuickContent,
+  target: WechatStyle,
+): QuickContent {
+  const { style = "legacy", savedStyles = {}, ...active } = current;
+  if (style === target) return current;
+  const saved = { ...savedStyles, [style]: active };
+  // 离开扫码页时同步另一份已存在的扫码快照，避免经原版或商家页切回后读到旧值。
+  function copyPayment(from: StyleContent, to: StyleContent) {
+    for (const id of Object.keys(to.fields))
+      if (
+        id === "merchant.text" ||
+        id === "amount.text" ||
+        id.startsWith("bill.")
+      )
+        to.fields[id] = from.fields[id];
+  }
+  if (style.startsWith("qr-")) {
+    const other = style === "qr-detail" ? "qr-bill" : "qr-detail";
+    const previous = saved[other];
+    if (previous) {
+      saved[other] = { ...previous, fields: { ...previous.fields } };
+      copyPayment(active, saved[other]!);
+    }
+  }
+  const next: QuickContent = structuredClone(
+    saved[target] ?? getDefinition("wechat-details", target).defaults,
+  );
+  delete saved[target];
+  if (target.startsWith("qr-")) {
+    const shared = style.startsWith("qr-")
+      ? active
+      : saved[target === "qr-detail" ? "qr-bill" : "qr-detail"];
+    if (shared) copyPayment(shared, next);
+  }
+  return { ...next, style: target, savedStyles: saved };
 }

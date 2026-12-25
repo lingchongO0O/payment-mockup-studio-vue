@@ -15,7 +15,11 @@ import type {
   GroupId,
   CustomEntry,
 } from "../features/quick-editor/model";
-import { fieldError } from "../features/quick-editor/model";
+import {
+  fieldError,
+  switchWechatStyle,
+  type WechatStyle,
+} from "../features/quick-editor/model";
 import {
   getDefinition,
   type FieldDefinition,
@@ -44,8 +48,8 @@ export function useQuickEditor() {
     other: "其他条目",
   };
   const panels: Panel[] = ["statusbar", "basic", "transaction", "other"];
-  const serviceIds =
-    getDefinition("wechat-details").defaults.listOrder["services.items"];
+  const serviceIds = getDefinition("wechat-details", "legacy").defaults
+    .listOrder["services.items"];
   const serviceChoices = serviceIds.map((id, i) => ({
     id,
     label: "样式" + (i + 1),
@@ -78,7 +82,7 @@ export function useQuickEditor() {
   const session = new QuickSession(undefined, notify);
   let history: QuickHistory | undefined;
   let focusBefore: QuickContent | undefined;
-  let pendingService: string | undefined;
+
   let drag: { list: string; id: string } | undefined;
   let observer: ResizeObserver | undefined;
 
@@ -104,7 +108,9 @@ export function useQuickEditor() {
   });
   const definition = computed(() => {
     const draft = d.value;
-    return draft ? getDefinition(draft.templateId) : undefined;
+    return draft
+      ? getDefinition(draft.templateId, draft.content.style)
+      : undefined;
   });
   const hasInvalid = computed(() => Object.keys(invalid.value).length > 0);
   const saveStatus = computed(() =>
@@ -133,19 +139,54 @@ export function useQuickEditor() {
     return !!history?.future.length;
   });
 
-  const displayDraft = computed<QuickDraft | undefined>(() => {
-    const draft = d.value,
-      def = definition.value;
-    if (!draft || !def) return undefined;
-    const assets = { ...draft.content.assets };
-    for (const key of Object.keys(assets)) {
-      if (assets[key].source === "local")
-        assets[key] = def.defaults.assets[key];
+  const localURLs = ref<Record<string, string>>({});
+  watch(
+    () =>
+      JSON.stringify(
+        Object.values(d.value?.content.assets ?? {}).filter(
+          (a) => a.source === "local",
+        ),
+      ),
+    async (_, __, cleanup) => {
+      const assets = d.value?.content.assets;
+      const urls: Record<string, string> = {};
+      let disposed = false;
+      cleanup(() => {
+        disposed = true;
+        Object.values(urls).forEach((url) => URL.revokeObjectURL(url));
+      });
+      localURLs.value = {};
+      for (const asset of Object.values(assets ?? {})) {
+        if (asset.source !== "local" || urls[asset.id]) continue;
+        try {
+          const blob = await session.loadAsset(asset);
+          if (disposed) return;
+          urls[asset.id] = URL.createObjectURL(blob);
+          localURLs.value = { ...urls };
+        } catch (error) {
+          if (!disposed) fail(error);
+        }
+      }
+    },
+  );
+  async function upload(event: Event, id: string) {
+    const input = event.target as HTMLInputElement,
+      file = input.files?.[0];
+    input.value = "";
+    if (!file || !valid() || busy.value) return;
+    busy.value = true;
+    try {
+      await session.stageImage(file, id);
+      history?.commit(session.draft!.content);
+      tick.value++;
+    } catch (error) {
+      fail(error);
+    } finally {
+      busy.value = false;
     }
-    return { ...draft, content: { ...draft.content, assets } };
-  });
+  }
   const scene = computed<ResolvedQuickScene | undefined>(() => {
-    const draft = displayDraft.value;
+    const draft = d.value;
     // Re-measure when the display fonts become ready.
     fontsReady.value;
     return draft ? compileQuickScene(draft, browserMeasure()) : undefined;
@@ -248,27 +289,15 @@ export function useQuickEditor() {
   }
 
   function chooseImage(fieldId: string, assetId: string) {
-    if (
-      !d.value ||
-      !displayDraft.value ||
-      busy.value ||
-      transitioning.value ||
-      !valid()
-    )
-      return;
-    if (displayDraft.value.content.assets[fieldId]?.id === assetId) return;
+    if (!d.value || busy.value || transitioning.value || !valid()) return;
+    if (d.value.content.assets[fieldId]?.id === assetId) return;
     const next = structuredClone(d.value.content);
     next.assets[fieldId] = { source: "builtin", id: assetId };
     history?.commit(next);
     change(next);
   }
   function cycleMerchantAvatar() {
-    if (
-      busy.value ||
-      transitioning.value ||
-      !definition.value ||
-      !displayDraft.value
-    )
+    if (busy.value || transitioning.value || !definition.value || !d.value)
       return;
     const field = definition.value.fields.find(
       (f) => f.nodeId === "merchant-icon" && f.control === "image",
@@ -282,7 +311,7 @@ export function useQuickEditor() {
       assetId: string;
     }[];
     if (!choices.length) return;
-    const current = displayDraft.value.content.assets[field.id]?.id;
+    const current = d.value.content.assets[field.id]?.id;
     const index = choices.findIndex((c) => c.assetId === current);
     chooseImage(field.id, choices[(index + 1) % choices.length].assetId);
   }
@@ -322,7 +351,7 @@ export function useQuickEditor() {
   function setFieldValue(id: string, value: FieldValue): string | undefined {
     const draft = d.value;
     if (!draft) return "草稿尚未就绪";
-    const error = fieldError(draft.templateId, id, value);
+    const error = fieldError(draft.templateId, id, value, draft.content.style);
     if (!error) {
       try {
         const content = structuredClone(draft.content);
@@ -387,7 +416,7 @@ export function useQuickEditor() {
       : [];
   }
   function imageRefId(fieldId: string): string | undefined {
-    return displayDraft.value?.content.assets[fieldId]?.id;
+    return d.value?.content.assets[fieldId]?.id;
   }
   function customCount(group: GroupId): number {
     return d.value?.content.listOrder[group + ".custom"]?.length ?? 0;
@@ -490,10 +519,10 @@ export function useQuickEditor() {
     );
   }
   async function exportImage() {
-    if (!valid() || !d.value || !displayDraft.value || busy.value) return;
+    if (!valid() || !d.value || busy.value) return;
     busy.value = true;
     message.value = "";
-    const snapshot = structuredClone(displayDraft.value);
+    const snapshot = structuredClone(d.value);
     try {
       const [exporter, png] = await Promise.all([
         import("../features/export/quick-export"),
@@ -541,20 +570,29 @@ export function useQuickEditor() {
   function switchTemplate(id: TemplateId) {
     void action(() => session.switchTemplate(id));
   }
-  function selectService(id: string) {
+  function selectStyle(style: WechatStyle) {
     void action(async () => {
       if (session.draft?.templateId !== "wechat-details") {
-        pendingService = id;
-        try {
-          await session.switchTemplate("wechat-details");
-        } catch (error) {
-          pendingService = undefined;
-          throw error;
-        }
-        return;
+        await session.switchTemplate("wechat-details");
+        await nextTick();
       }
       const draft = session.draft;
-      if (!draft) return;
+      if (
+        draft?.templateId !== "wechat-details" ||
+        draft.content.style === style
+      )
+        return;
+      const next = switchWechatStyle(draft.content, style);
+      change(next);
+      history?.commit(next);
+      tick.value++;
+      fit.value = true;
+    });
+  }
+  function selectService(id: string) {
+    void action(() => {
+      const draft = session.draft;
+      if (draft?.content.style !== "legacy") return;
       let next = draft.content;
       for (const item of serviceIds) {
         const key = "services." + item,
@@ -593,11 +631,6 @@ export function useQuickEditor() {
     async (id) => {
       if (!id || !d.value) return;
       history = new QuickHistory(structuredClone(d.value.content));
-      if (id === "wechat-details" && pendingService) {
-        const target = pendingService;
-        pendingService = undefined;
-        selectService(target);
-      }
       focusBefore = undefined;
       invalid.value = {};
       collapsed.value = {};
@@ -697,7 +730,6 @@ export function useQuickEditor() {
     previewEl,
     d,
     definition,
-    displayDraft,
     scene,
     saveState,
     saveError,
@@ -757,6 +789,9 @@ export function useQuickEditor() {
     continueRecent,
     switchTemplate,
     selectService,
+    selectStyle,
+    localURLs,
+    upload,
     confirmReload,
   };
 }

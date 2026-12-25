@@ -33,13 +33,13 @@ export async function runCore({ page, channel, base, artifacts, report }) {
         .fill("第一行\n第二行 <b>纯文本</b>");
       await row.getByLabel("信息内容", { exact: true }).blur();
       assert.ok(
-        (await page.locator(".quick-scene").innerText()).includes(
+        (await page.locator(".quick-scene").textContent()).includes(
           group + "补充",
         ),
       );
       await row.getByLabel("显示此信息").uncheck();
       assert.equal(
-        (await page.locator(".quick-scene").innerText()).includes(
+        (await page.locator(".quick-scene").textContent()).includes(
           group + "补充",
         ),
         false,
@@ -77,7 +77,7 @@ export async function runCore({ page, channel, base, artifacts, report }) {
       });
       await toggle.click();
       assert.ok(
-        (await page.locator(".quick-scene").innerText()).includes(
+        (await page.locator(".quick-scene").textContent()).includes(
           group + "补充",
         ),
       );
@@ -129,7 +129,11 @@ export async function runCore({ page, channel, base, artifacts, report }) {
     const height = png.readUInt32BE(20);
     assert.equal(
       width,
-      id === "alipay-details" ? 1240 : id === "alipay-success" ? 1170 : 1290,
+      ["alipay-details", "wechat-details"].includes(id)
+        ? 1240
+        : id === "alipay-success"
+          ? 1170
+          : 1290,
     );
     assert.ok(height > 0);
     entry.png = {

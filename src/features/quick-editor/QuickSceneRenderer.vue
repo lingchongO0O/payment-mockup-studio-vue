@@ -3,6 +3,7 @@ import { computed } from "vue";
 import type { DesignNode, Item } from "../../types/design";
 import { nodeStyle } from "../component-registry/registry";
 import NodeContent from "../component-registry/NodeContent.vue";
+import WechatParts from "./WechatParts.vue";
 import SceneTextRow from "./SceneTextRow.vue";
 import type { QuickSceneRow, ResolvedQuickScene } from "./scene";
 
@@ -63,6 +64,12 @@ function specialNode(n: DesignNode, r: QuickSceneRow): DesignNode {
 </script>
 <template>
   <div class="scene quick-scene" :style="sceneStyle">
+    <template v-if="scene.wechat"
+      ><WechatParts :parts="scene.wechat" /><SceneTextRow
+        v-for="r in presetFor('bill')?.rows"
+        :key="r.id"
+        :row="r"
+    /></template>
     <template v-for="n in visibleNodes" :key="n.id">
       <div :data-node-id="n.id" :style="nodeBox(n)">
         <template v-if="presetFor(n.id)">

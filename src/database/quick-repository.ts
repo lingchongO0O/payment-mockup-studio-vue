@@ -112,7 +112,10 @@ export class QuickRepository {
           await this.db.assets.put(asset);
         }
         // 确认草稿引用的每个素材都存在，且本地素材归属当前模板，防止跨模板串用。
-        for (const ref of Object.values(draft.content.assets)) {
+        for (const ref of [
+          draft.content,
+          ...Object.values(draft.content.savedStyles ?? {}),
+        ].flatMap((c) => Object.values(c.assets))) {
           if (ref.source === "builtin") {
             if (!builtinAssets[ref.id]) throw new Error("内置素材不存在");
           } else {

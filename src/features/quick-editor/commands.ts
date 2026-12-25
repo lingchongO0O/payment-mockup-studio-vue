@@ -52,7 +52,7 @@ export function applyQuickCommand(
     c.visibility["statusbar." + id] = zone !== "available";
     if (zone !== "available") {
       c.iconSides[id] = zone;
-      const p = getDefinition(templateId).document.components.find(
+      const p = getDefinition(templateId, c.style).document.components.find(
         (n) => n.type === "StatusBar",
       )!.props;
       const icons = (p.icons as Item[]).filter(
@@ -73,7 +73,7 @@ export function applyQuickCommand(
         throw new Error("状态栏空间不足，请先移除部分图标");
     }
   } else if (command.type === "resetBar") {
-    const base = createQuickDraft(templateId).content;
+    const base = structuredClone(getDefinition(templateId, c.style).defaults);
     c.iconSides = base.iconSides;
     c.listOrder["statusbar.icons"] = base.listOrder["statusbar.icons"];
     for (const id of Object.keys(base.visibility))

@@ -534,6 +534,18 @@
   gap: 5px;
   margin-top: 8px;
 }
+.quick-field input[type="file"] {
+  width: 100%;
+  margin-top: 8px;
+}
+.quick-field input[type="file"]::file-selector-button {
+  border: 1px solid var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
 .builtin-images button {
   padding: 4px;
   aspect-ratio: 1;
