@@ -8,7 +8,7 @@
 
 ## GitHub Pages 部署
 
-仓库包含 GitHub Actions 工作流 `.github/workflows/deploy-pages.yml`。将代码推送到 `chore/initial-vue-project` 分支后会自动运行；也可以在 GitHub 仓库的 **Actions → Deploy to GitHub Pages → Run workflow** 手动触发。
+仓库包含 GitHub Actions 工作流 `.github/workflows/deploy-pages.yml`。将代码推送到 `main` 分支后会自动运行；也可以在 GitHub 仓库的 **Actions → Deploy to GitHub Pages → Run workflow** 手动触发。
 
 首次部署前，在 GitHub 仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。构建成功后，可从该工作流的部署任务或 **Settings → Pages** 获取站点地址。项目站点通常为 `https://<用户名>.github.io/<仓库名>/`；如果仓库名是 `<用户名>.github.io`，地址则为 `https://<用户名>.github.io/`。
 
