@@ -1,6 +1,7 @@
 node_modules
 dist
 .mimosa/
+.openidea/
 .runtime
 .workbuddy/
 artifacts
