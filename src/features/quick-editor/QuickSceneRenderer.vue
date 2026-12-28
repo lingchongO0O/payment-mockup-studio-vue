@@ -66,15 +66,34 @@ function specialNode(n: DesignNode, r: QuickSceneRow): DesignNode {
   <div class="scene quick-scene" :style="sceneStyle">
     <template v-if="scene.wechat"
       ><WechatParts :parts="scene.wechat" /><SceneTextRow
+        node-id="bill"
+        :fixed-label="true"
         v-for="r in presetFor('bill')?.rows"
         :key="r.id"
         :row="r"
     /></template>
     <template v-for="n in visibleNodes" :key="n.id">
-      <div :data-node-id="n.id" :style="nodeBox(n)">
+      <div
+        :data-field="
+          ['Text', 'Status'].includes(n.type)
+            ? n.id + '.text'
+            : n.type === 'Image' &&
+                ![
+                  'background',
+                  'bill-background',
+                  'charity-icon',
+                  'card-divider',
+                ].includes(n.id)
+              ? n.id + '.assetId'
+              : undefined
+        "
+        :data-node-id="n.id"
+        :style="nodeBox(n)"
+      >
         <template v-if="presetFor(n.id)">
           <div
             v-if="presetFor(n.id)!.title"
+            :data-field="n.id + '.title'"
             :style="{ fontWeight: 600, marginBottom: '50px' }"
           >
             {{ presetFor(n.id)!.title }}
@@ -89,6 +108,7 @@ function specialNode(n: DesignNode, r: QuickSceneRow): DesignNode {
             </div>
             <SceneTextRow
               v-else
+              :node-id="n.id"
               :row="{ ...r, y: r.y + Number(n.props.padding) }"
             />
           </template>

@@ -30,6 +30,7 @@ const placed = computed(() => {
   <!-- Vue 的内联样式不会给数字自动补 px，因此这里的几何值全部写成带单位的字符串。 -->
   <div :style="{ position: 'relative', height: '100%', padding: '0px' }">
     <span
+      data-field="statusbar.time"
       :style="{
         position: 'absolute',
         left: `${Number(p.timeX)}px`,
@@ -61,6 +62,7 @@ const placed = computed(() => {
       <template v-else>{{ i.value }}</template>
     </span>
     <span
+      data-field="statusbar.battery"
       :style="{
         position: 'absolute',
         left: `${Number(p.batteryX)}px`,

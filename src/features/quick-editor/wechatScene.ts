@@ -8,6 +8,7 @@ import { getDefinition } from "./definitions";
 export interface WechatPart {
   style: CSSProperties;
   text?: string;
+  fieldId?: string;
   icon?: string;
 }
 
@@ -79,6 +80,7 @@ export function wechatScene(
     align: CSSProperties["textAlign"] = "left",
     color = ink,
     weight = 400,
+    fieldId?: string,
   ) {
     const line = Math.ceil(size * 1.36);
     const fontFamily = value === amount ? "Arial" : family;
@@ -91,6 +93,7 @@ export function wechatScene(
       fontFamily,
     );
     parts.push({
+      fieldId,
       text: lines.join("\n"),
       style: box(left, center - line / 2, w, lines.length * line, {
         whiteSpace: "pre",
@@ -165,7 +168,7 @@ export function wechatScene(
         (wrapLines(label, 138, 46, "500", measure, family).length - 1) * 63;
       rect(406, 112 + more, white, 954, 230, "56px");
       icon("chat", 992, 437, 50);
-      text(label, 1052, 462, 138, 46, "left", ink, 500);
+      text(label, 1052, 462, 138, 46, "left", ink, 500, "message.text");
       extra = more;
     }
     if (show.merchant)
@@ -180,6 +183,7 @@ export function wechatScene(
           "left",
           ink,
           600,
+          "merchant.text",
         ),
       );
     top = 724 + extra;
@@ -192,16 +196,57 @@ export function wechatScene(
     text("交易详情", 976, 742 + extra, 215, 51, "left", ink, 700);
     rect(816 + extra, 7, ink, 1031, 98, "4px");
     if (show.amount)
-      extra += text(amount, 50, 1015 + extra, 1140, 98, "center", ink, 600);
+      extra += text(
+        amount,
+        50,
+        1015 + extra,
+        1140,
+        98,
+        "center",
+        ink,
+        600,
+        "amount.text",
+      );
     if (show.merchant)
-      extra += text(title, 60, 1127 + extra, 1120, 48, "center");
+      extra += text(
+        title,
+        60,
+        1127 + extra,
+        1120,
+        48,
+        "center",
+        ink,
+        400,
+        "merchant.text",
+      );
     y = 1190 + extra;
   } else {
     icon("close", 36, 187, 52, "#333");
     text("全部账单", 880, 211, 308, 52, "right");
-    if (show.merchant) extra = text(title, 60, 583, 1120, 52, "center");
+    if (show.merchant)
+      extra = text(
+        title,
+        60,
+        583,
+        1120,
+        52,
+        "center",
+        ink,
+        400,
+        "merchant.text",
+      );
     if (show.amount)
-      extra += text(amount, 50, 737 + extra, 1140, 94, "center", ink, 600);
+      extra += text(
+        amount,
+        50,
+        737 + extra,
+        1140,
+        94,
+        "center",
+        ink,
+        600,
+        "amount.text",
+      );
     y = 843 + extra;
   }
   custom("basic");
@@ -238,7 +283,17 @@ export function wechatScene(
       Math.min(525, Math.ceil(measure(mini, 43, "400", family)) + 2),
     );
     icon("mini", 1080 - w - 70, y + 54, 50, "#6966fa");
-    const delta = text(mini, 1080 - w, y + 79, w, 43, "right", gray);
+    const delta = text(
+      mini,
+      1080 - w,
+      y + 79,
+      w,
+      43,
+      "right",
+      gray,
+      400,
+      "mini.text",
+    );
     icon("next", 1100, y + 56, 46, "#b2b2b2");
     y += 158 + delta;
     parts.unshift({
@@ -277,6 +332,8 @@ export function wechatScene(
             serviceSize,
             "left",
             blue,
+            400,
+            "services." + id + ".value",
           ),
         );
       }
@@ -304,6 +361,8 @@ export function wechatScene(
         detail ? 40 : 37,
         "center",
         "#aaa",
+        400,
+        "footer.text",
       )
     : 0;
   const height = Math.ceil(footerY + more + (detail ? 120 : 104));

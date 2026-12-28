@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { QuickSceneRow } from "./scene";
-const props = defineProps<{ row: QuickSceneRow }>();
+const props = defineProps<{
+  row: QuickSceneRow;
+  nodeId?: string;
+  fixedLabel?: boolean;
+}>();
 const r = computed(() => props.row);
+function field(key: string) {
+  return (props.nodeId ?? "custom") + "." + r.value.id + "." + key;
+}
 const both = computed(
   () => !!r.value.labelLines.length && !!r.value.valueLines.length,
 );
@@ -29,6 +36,7 @@ const rowStyle = computed(() => ({
   <div :data-entry-id="r.id" :data-group-id="r.groupId" :style="rowStyle">
     <div
       v-if="r.labelLines.length > 0"
+      :data-field="field(fixedLabel ? 'value' : 'label')"
       :style="{
         width: `${both ? r.labelWidth : r.width}px`,
         flexShrink: 0,
@@ -39,10 +47,15 @@ const rowStyle = computed(() => ({
     </div>
     <div
       v-if="r.valueLines.length > 0 || r.noteLines.length > 0"
+      :data-field="field('value')"
       :style="{ flex: 1, textAlign: r.valueAlign }"
     >
       <div v-for="(v, i) in r.valueLines" :key="i">{{ v || "\u00a0" }}</div>
-      <div v-if="r.noteLines.length > 0" :style="{ color: '#999999' }">
+      <div
+        v-if="r.noteLines.length > 0"
+        :data-field="field('note')"
+        :style="{ color: '#999999' }"
+      >
         <div v-for="(v, i) in r.noteLines" :key="i">{{ v || "\u00a0" }}</div>
       </div>
     </div>

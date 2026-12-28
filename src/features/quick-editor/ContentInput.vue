@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { clockFields, clockValue } from "./fieldActions";
 import { computed, ref, watch } from "vue";
 import type { FieldDefinition } from "./definitions";
 import type { FieldValue } from "./model";
 
 const props = defineProps<{
   field: FieldDefinition;
+  defaultValue: FieldValue;
   value: FieldValue;
   onBegin: () => void;
   onEnd: () => void;
@@ -66,6 +68,27 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+const copyStatus = ref("复制");
+async function copyText() {
+  try {
+    await navigator.clipboard.writeText(text.value);
+    copyStatus.value = "已复制";
+  } catch {
+    copyStatus.value = "复制失败";
+  }
+  setTimeout(() => (copyStatus.value = "复制"), 1500);
+}
+function apply(value: FieldValue) {
+  props.onBegin();
+  if (typeof value === "boolean") {
+    error.value = props.onValue(value);
+    props.onInvalid(props.field.id, error.value);
+  } else update(String(value));
+  props.onEnd();
+}
+function adjust(delta?: number) {
+  apply(clockValue(text.value, props.field.id === "statusbar.time", delta));
+}
 function optionLabel(option: string) {
   return option === "payment"
     ? "支付"
@@ -76,7 +99,7 @@ function optionLabel(option: string) {
 </script>
 
 <template>
-  <div class="quick-field">
+  <div class="quick-field" :data-input="field.id">
     <label :for="common.id">{{ field.label }}</label>
     <input
       v-if="field.control === 'toggle'"
@@ -126,6 +149,42 @@ function optionLabel(option: string) {
       @blur="onBlur"
       @keydown="onKeydown"
     />
+    <input
+      v-if="field.property === 'battery'"
+      type="range"
+      min="0"
+      max="100"
+      aria-label="调节电量"
+      :value="Number(value)"
+      @input="
+        onBegin();
+        update(($event.target as HTMLInputElement).value);
+      "
+      @change="onEnd"
+      @blur="onEnd"
+    />
+    <div class="field-tools">
+      <template v-if="clockFields.includes(field.id)"
+        ><button @click="adjust()">当前时间</button
+        ><button :disabled="!!error" @click="adjust(-1)">−1 分钟</button
+        ><button :disabled="!!error" @click="adjust(1)">
+          +1 分钟
+        </button></template
+      >
+      <button
+        v-else-if="field.control === 'amount'"
+        :disabled="!!error"
+        @click="apply(Number(text).toFixed(2))"
+      >
+        补齐两位小数
+      </button>
+      <template
+        v-else-if="field.control === 'text' || field.control === 'textarea'"
+        ><button @click="apply('')">清空</button
+        ><button @click="copyText">{{ copyStatus }}</button></template
+      >
+      <button @click="apply(defaultValue)">恢复默认</button>
+    </div>
     <p v-if="error" role="alert">{{ error }}</p>
   </div>
 </template>

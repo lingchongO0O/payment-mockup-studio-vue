@@ -16,7 +16,12 @@ const paths: Record<string, string> = {
 };
 </script>
 <template>
-  <div v-for="(part, i) in parts" :key="i" :style="part.style">
+  <div
+    v-for="(part, i) in parts"
+    :key="i"
+    :data-field="part.fieldId"
+    :style="part.style"
+  >
     <svg
       v-if="part.icon"
       width="100%"

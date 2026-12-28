@@ -4,6 +4,7 @@ import { definitions } from "./definitions";
 import { builtinURLs } from "../../services/builtin-assets";
 import { useQuickEditor } from "../../composables/useQuickEditor";
 import QuickSceneRenderer from "./QuickSceneRenderer.vue";
+import PreviewZoom from "./PreviewZoom.vue";
 import ContentInput from "./ContentInput.vue";
 import StatusIcons from "./StatusIcons.vue";
 
@@ -70,6 +71,8 @@ const {
   zoomIn,
   fitView,
   onPreviewClick,
+  highlight,
+  resetPanel,
   onRootKeydown,
   exportImage,
   cancelDegradation,
@@ -206,8 +209,14 @@ function addInfo(group: keyof typeof groups) {
           </details>
         </nav>
 
-        <section class="quick-form" aria-label="编辑截图内容">
+        <section
+          @focusin="highlight"
+          @focusout="highlight"
+          class="quick-form"
+          aria-label="编辑截图内容"
+        >
           <div class="quick-history">
+            <strong>内容编辑</strong>
             <button
               :disabled="!canUndo || busy || transitioning"
               @click="undo()"
@@ -244,6 +253,14 @@ function addInfo(group: keyof typeof groups) {
                   @click="addInfo(group)"
                 >
                   ＋ 添加信息
+                </button>
+                <button
+                  class="panel-reset"
+                  title="恢复预置值和顺序，保留自定义信息"
+                  :aria-label="'恢复' + groups[group] + '默认值'"
+                  @click="resetPanel(group)"
+                >
+                  恢复本组
                 </button>
               </div>
               <p v-if="group !== 'statusbar' && customCount(group) >= 100">
@@ -300,7 +317,20 @@ function addInfo(group: keyof typeof groups) {
                     />
                     显示
                   </label>
-                  <div v-if="f.control === 'image'" class="quick-field">
+                  <div
+                    v-if="f.control === 'image'"
+                    class="quick-field"
+                    :data-input="f.id"
+                  >
+                    <button
+                      :id="'field-' + f.id"
+                      class="image-reset"
+                      @click="
+                        chooseImage(f.id, definition!.defaults.assets[f.id].id)
+                      "
+                    >
+                      恢复默认图片
+                    </button>
                     {{ f.label }}
                     <div
                       class="builtin-images"
@@ -333,6 +363,7 @@ function addInfo(group: keyof typeof groups) {
                   <ContentInput
                     v-else
                     :field="f"
+                    :default-value="definition!.defaults.fields[f.id]"
                     :value="fieldValue(f.id)"
                     :on-begin="begin"
                     :on-end="end"
@@ -413,11 +444,14 @@ function addInfo(group: keyof typeof groups) {
                         <span
                           v-if="f.control === 'image'"
                           class="quick-field"
+                          tabindex="-1"
+                          :id="'field-' + f.id"
                           >{{ f.label }}</span
                         >
                         <ContentInput
                           v-else
                           :field="f"
+                          :default-value="definition!.defaults.fields[f.id]"
                           :value="fieldValue(f.id)"
                           :on-begin="begin"
                           :on-end="end"
@@ -447,6 +481,7 @@ function addInfo(group: keyof typeof groups) {
                     >
                       <div class="quick-entry-inputs">
                         <textarea
+                          :id="'field-custom.' + id + '.label'"
                           aria-label="信息名称"
                           placeholder="信息名称"
                           maxlength="200"
@@ -457,6 +492,7 @@ function addInfo(group: keyof typeof groups) {
                           @input="updateCustom(id, 'label', $event)"
                         ></textarea>
                         <textarea
+                          :id="'field-custom.' + id + '.value'"
                           aria-label="信息内容"
                           placeholder="信息内容（纯文本）"
                           maxlength="30000"
@@ -537,12 +573,12 @@ function addInfo(group: keyof typeof groups) {
         <section class="quick-preview">
           <div class="quick-preview-head">
             <strong>实时预览 · {{ definition?.name }}</strong>
-            <div class="quick-zoom">
-              <button aria-label="缩小" @click="zoomOut">−</button>
-              <span>{{ Math.round(zoom * 100) }}%</span>
-              <button aria-label="放大" @click="zoomIn">＋</button>
-              <button @click="fitView">适应窗口</button>
-            </div>
+            <PreviewZoom
+              :zoom="zoom"
+              @out="zoomOut"
+              @in="zoomIn"
+              @fit="fitView"
+            />
           </div>
           <div
             v-if="scene.diagnostics.length > 0"
@@ -557,6 +593,7 @@ function addInfo(group: keyof typeof groups) {
             <div
               class="quick-scaled"
               :style="{
+                '--hint-width': 1.6 / zoom + 'px',
                 width: scene.width * zoom + 'px',
                 height: scene.height * zoom + 'px',
               }"

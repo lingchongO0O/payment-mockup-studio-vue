@@ -64,15 +64,16 @@ const amountText = computed(() =>
     >
       <span>{{ p.back ? "‹" : "" }}</span>
       <span
+        :data-field="node.id + '.text'"
         :style="{ flex: 1, textAlign: p.align === 'left' ? 'left' : 'center' }"
         >{{ String(p.text) }}</span
       >
-      <span>{{ String(p.trailing) }}</span>
+      <span :data-field="node.id + '.trailing'">{{ String(p.trailing) }}</span>
     </div>
   </template>
   <template v-else-if="node.type === 'Amount'">
     <div :style="amountStyle">
-      <span :style="{ fontSize: '0.7em' }">
+      <span :data-field="node.id + '.currency'" :style="{ fontSize: '0.7em' }">
         <img
           v-if="p.currencyAssetId && assets[String(p.currencyAssetId)]"
           :src="assets[String(p.currencyAssetId)]"
@@ -80,8 +81,11 @@ const amountText = computed(() =>
         />
         <template v-else>{{ String(p.currency) }}</template>
       </span>
-      <span>{{ amountText }}</span>
-      <span v-if="p.deduction" :style="{ fontSize: '0.3em' }"
+      <span :data-field="node.id + '.text'">{{ amountText }}</span>
+      <span
+        v-if="p.deduction"
+        :data-field="node.id + '.deductionAmount'"
+        :style="{ fontSize: '0.3em' }"
         >立减 {{ String(p.deduction) }}</span
       >
     </div>
@@ -124,7 +128,11 @@ const amountText = computed(() =>
   />
   <template v-else-if="node.type === 'InfoCard'">
     <div v-if="p.presentation === 'note'">
-      <div v-for="i in items.filter((entry) => entry.visible)" :key="i.id">
+      <div
+        v-for="i in items.filter((entry) => entry.visible)"
+        :key="i.id"
+        :data-field="node.id + '.' + i.id + (i.assetId ? '.assetId' : '.value')"
+      >
         {{ i.value }}
       </div>
     </div>
@@ -145,6 +153,7 @@ const amountText = computed(() =>
       <div
         v-for="i in items.filter((entry) => entry.visible)"
         :key="i.id"
+        :data-field="node.id + '.' + i.id + (i.assetId ? '.assetId' : '.value')"
         :style="{
           display: 'flex',
           gap: '40px',
@@ -152,9 +161,16 @@ const amountText = computed(() =>
           alignItems: 'flex-start',
         }"
       >
-        <span :style="{ minWidth: '260px' }">{{ i.label }}</span>
+        <span
+          :data-field="node.id + '.' + i.id + '.label'"
+          :style="{ minWidth: '260px' }"
+          >{{ i.label }}</span
+        >
         <span :style="{ flex: 1, textAlign: 'right', color: '#999999' }"
-          >{{ i.value }}<small v-if="i.note">{{ i.note }}</small></span
+          >{{ i.value
+          }}<small :data-field="node.id + '.' + i.id + '.note'" v-if="i.note">{{
+            i.note
+          }}</small></span
         >
       </div>
     </template>
@@ -169,6 +185,7 @@ const amountText = computed(() =>
       <div
         v-for="i in items.filter((entry) => entry.visible)"
         :key="i.id"
+        :data-field="node.id + '.' + i.id + (i.assetId ? '.assetId' : '.value')"
         :style="{
           minHeight: '160px',
           marginBottom: `${Number(p.gap)}px`,
@@ -198,7 +215,9 @@ const amountText = computed(() =>
           >◇</span
         >
         <div>
-          <strong>{{ i.label }}</strong>
+          <strong :data-field="node.id + '.' + i.id + '.label'">{{
+            i.label
+          }}</strong>
           <div :style="{ fontSize: '0.8em', color: '#999999' }">
             {{ i.value }}
           </div>

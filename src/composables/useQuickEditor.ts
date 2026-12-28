@@ -1,3 +1,4 @@
+import { restorePanel } from "../features/quick-editor/fieldActions";
 import {
   computed,
   nextTick,
@@ -484,13 +485,51 @@ export function useQuickEditor() {
   function fitView() {
     fit.value = true;
   }
-  function onPreviewClick(event: MouseEvent) {
+  function resetPanel(panel: Panel) {
+    if (!valid() || !d.value || !definition.value) return;
+    try {
+      const next = restorePanel(d.value.content, definition.value, panel);
+      change(next);
+      history?.commit(next);
+      notify();
+    } catch (error) {
+      fail(error);
+    }
+  }
+  function highlight(event: FocusEvent) {
+    const el = event.target as HTMLElement;
+    const id =
+      event.type === "focusin"
+        ? (el.closest<HTMLElement>('[id^="field-"]')?.id.slice(6) ??
+          el.closest<HTMLElement>("[data-input]")?.dataset.input)
+        : undefined;
+    previewEl.value
+      ?.querySelectorAll<HTMLElement>("[data-field]")
+      .forEach((node) =>
+        node.classList.toggle(
+          "field-active",
+          !!id && node.dataset.field === id,
+        ),
+      );
+  }
+  async function onPreviewClick(event: MouseEvent) {
     if (
       (event.target as HTMLElement | null)?.closest(
         '[data-node-id="merchant-icon"]',
       )
     )
-      cycleMerchantAvatar();
+      return cycleMerchantAvatar();
+    const id = (event.target as Element).closest<HTMLElement>("[data-field]")
+      ?.dataset.field;
+    if (!id || busy.value || transitioning.value) return;
+    const el = document.getElementById("field-" + id);
+    const panel = el?.closest<HTMLElement>("[data-group]")?.dataset.group as
+      Panel | undefined;
+    if (!el || !panel) return;
+    collapsed.value = { ...collapsed.value, [panel]: false };
+    await nextTick();
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "center", inline: "nearest" });
   }
   function onRootKeydown(event: KeyboardEvent) {
     const tag = (event.target as HTMLElement | null)?.tagName;
@@ -781,6 +820,8 @@ export function useQuickEditor() {
     zoomIn,
     fitView,
     onPreviewClick,
+    highlight,
+    resetPanel,
     onRootKeydown,
     exportImage,
     cancelDegradation,

@@ -34,8 +34,11 @@ function text(
 </script>
 <template>
   <div :style="{ position: 'relative', height: '100%' }">
-    <div :style="text(p.title, 40, 90, 46)">{{ String(p.title) }}</div>
+    <div :data-field="node.id + '.title'" :style="text(p.title, 40, 90, 46)">
+      {{ String(p.title) }}
+    </div>
     <div
+      :data-field="node.id + '.stickerText'"
       :style="{
         position: 'absolute',
         right: '25px',
@@ -50,12 +53,16 @@ function text(
     </div>
     <div :style="text('账单分类', 40, 245)">账单分类</div>
     <div
+      :data-field="node.id + '.billCategory'"
       :style="text(`${p.billCategory} ›`, 1110, 245, 42, '#999999', 'right')"
     >
       {{ String(p.billCategory) }} ›
     </div>
     <div :style="text('标签', 40, 378)">标签</div>
-    <div :style="text(`${p.billTag} ›`, 1110, 378, 42, '#999999', 'right')">
+    <div
+      :data-field="node.id + '.billTag'"
+      :style="text(`${p.billTag} ›`, 1110, 378, 42, '#999999', 'right')"
+    >
       {{ String(p.billTag) }} ›
     </div>
     <div
@@ -82,6 +89,7 @@ function text(
     </div>
     <div :style="text('计入收支', 40, 680)">计入收支</div>
     <span
+      :data-field="node.id + '.includeInBudget'"
       :style="{
         position: 'absolute',
         right: '36px',
@@ -105,7 +113,10 @@ function text(
       ></span>
     </span>
     <div :style="text('备注', 40, 810)">备注</div>
-    <div :style="text(`${p.billRemark} ›`, 1110, 810, 42, '#999999', 'right')">
+    <div
+      :data-field="node.id + '.billRemark'"
+      :style="text(`${p.billRemark} ›`, 1110, 810, 42, '#999999', 'right')"
+    >
       {{ String(p.billRemark) }} ›
     </div>
     <div
@@ -121,6 +132,7 @@ function text(
     <div
       v-for="(i, index) in actions"
       :key="i.id"
+      :data-field="node.id + '.' + i.id + '.label'"
       :style="{
         position: 'absolute',
         left: `${40 + (index % 2) * 540}px`,

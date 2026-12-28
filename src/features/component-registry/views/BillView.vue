@@ -37,6 +37,7 @@ const labelColor = computed(() =>
       }"
     >
       <span
+        :data-field="node.id + '.' + row.item.id + '.label'"
         v-if="row.item.kind !== 'barcode'"
         :style="{
           width: `${Number(p.labelWidth)}px`,
@@ -46,7 +47,10 @@ const labelColor = computed(() =>
         }"
         >{{ row.item.label }}</span
       >
-      <div :style="{ flex: 1 }">
+      <div
+        :data-field="node.id + '.' + row.item.id + '.value'"
+        :style="{ flex: 1 }"
+      >
         <template v-if="row.item.kind === 'barcode'">
           <div :style="{ width: '100%', textAlign: 'center' }">
             <img
@@ -99,7 +103,9 @@ const labelColor = computed(() =>
                 }"
                 >话费</span
               >
-              <span>{{ row.item.note }}</span>
+              <span :data-field="node.id + '.' + row.item.id + '.note'">{{
+                row.item.note
+              }}</span>
             </div>
           </div>
         </template>
@@ -123,6 +129,7 @@ const labelColor = computed(() =>
               {{ line || "\u00a0" }}
             </div>
             <div
+              :data-field="node.id + '.' + row.item.id + '.note'"
               v-for="(line, index) in row.noteLines"
               :key="index"
               :style="{ color: '#999999', fontSize: noteFontSize }"
