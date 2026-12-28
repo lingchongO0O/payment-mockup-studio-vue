@@ -36,7 +36,10 @@ import {
   type LayoutDiagnostic,
   type ResolvedQuickScene,
 } from "../features/quick-editor/scene";
-import { browserMeasure } from "../features/editor/layout";
+import { storageMessage } from "../services/storage-health";
+import { builtinAssets } from "../services/builtin-assets";
+import { decodeImage } from "../services/assets";
+import { createPreviewMeasure } from "../features/editor/layout";
 import type { ResourceDiagnostic } from "../features/export/quick-export";
 
 /** UI state and orchestration for the Quick editor. Business rules stay in the framework-free modules. */
@@ -186,15 +189,69 @@ export function useQuickEditor() {
       busy.value = false;
     }
   }
+  const previewMeasure = createPreviewMeasure();
+  const fontRevision = ref(0);
+  function refreshFonts() {
+    previewMeasure.clear();
+    fontRevision.value++;
+    fontsReady.value = true;
+  }
   const scene = computed<ResolvedQuickScene | undefined>(() => {
     const draft = d.value;
     // Re-measure when the display fonts become ready.
-    fontsReady.value;
-    return draft ? compileQuickScene(draft, browserMeasure()) : undefined;
+    fontRevision.value;
+    return draft ? compileQuickScene(draft, previewMeasure.measure) : undefined;
   });
 
+  const checking = ref(false),
+    health = ref("");
+  watch(d, (next, previous) => {
+    health.value = "";
+    if (
+      next?.templateId !== previous?.templateId ||
+      next?.content.style !== previous?.content.style
+    )
+      previewMeasure.clear();
+  });
+  async function checkHealth() {
+    if (checking.value) return;
+    checking.value = true;
+    health.value = "";
+    const draft = session.draft,
+      current = scene.value;
+    try {
+      await session.checkStorage();
+      if (current) {
+        const { visibleSceneAssets } =
+          await import("../features/export/quick-export");
+        for (const id of visibleSceneAssets(current.document)) {
+          if (!builtinAssets[id]) continue;
+          try {
+            await decodeImage(
+              await session.loadAsset({ source: "builtin", id }),
+            );
+          } catch {
+            throw new Error(
+              "静态资源加载失败：" +
+                builtinAssets[id].name +
+                "，请检查本地服务和资源文件。",
+            );
+          }
+        }
+      }
+      health.value = current
+        ? "本地草稿与图片引用可读，可见内置图片加载正常。"
+        : "本地草稿与图片引用可读。";
+    } catch (error) {
+      health.value = storageMessage(error);
+    } finally {
+      if (draft !== session.draft)
+        health.value = "检查期间内容已变化，请重新检查。";
+      checking.value = false;
+    }
+  }
   function fail(error: unknown) {
-    message.value = error instanceof Error ? error.message : String(error);
+    message.value = storageMessage(error);
   }
 
   // ----- editing and history -------------------------------------------------
@@ -732,17 +789,15 @@ export function useQuickEditor() {
   onMounted(() => {
     window.addEventListener("beforeunload", beforeUnload);
     void session.start().catch(fail);
+    document.fonts?.addEventListener("loadingdone", refreshFonts);
+    document.fonts?.addEventListener("loadingerror", refreshFonts);
     if (document.fonts?.ready)
-      void document.fonts.ready
-        .then(() => {
-          fontsReady.value = true;
-        })
-        .catch(() => {
-          fontsReady.value = true;
-        });
-    else fontsReady.value = true;
+      void document.fonts.ready.then(refreshFonts, refreshFonts);
+    else refreshFonts();
   });
   onBeforeUnmount(() => {
+    document.fonts?.removeEventListener("loadingdone", refreshFonts);
+    document.fonts?.removeEventListener("loadingerror", refreshFonts);
     window.removeEventListener("beforeunload", beforeUnload);
     observer?.disconnect();
     session.dispose();
@@ -777,6 +832,9 @@ export function useQuickEditor() {
     hasInvalid,
     saveStatus,
     saveLabel,
+    checking,
+    health,
+    checkHealth,
     canUndo,
     canRedo,
     begin,

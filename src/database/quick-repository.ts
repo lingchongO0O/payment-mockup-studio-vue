@@ -46,12 +46,19 @@ export class QuickConflictError extends Error {
     this.name = "QuickConflictError";
   }
 }
+function validateStored(record: unknown) {
+  try {
+    return validateQuickDraft(record);
+  } catch (error) {
+    throw new Error("本地草稿损坏或版本不兼容，原记录已保留", { cause: error });
+  }
+}
 export class QuickRepository {
   constructor(public db = new QuickDB()) {}
   /** 读取并重新校验草稿；损坏或版本不兼容的记录会拒绝加载而不是原样交给界面。 */
   async loadDraft(templateId: TemplateId) {
     const record = await this.db.drafts.get(templateId);
-    return record ? validateQuickDraft(record) : undefined;
+    return record ? validateStored(record) : undefined;
   }
   async loadRecentTemplateId(): Promise<TemplateId | undefined> {
     const record = await this.db.settings.get("recentTemplateId");
@@ -79,11 +86,13 @@ export class QuickRepository {
   async saveDraft(
     value: QuickDraft,
     expectedRevision: number | null,
-    pendingAssets: QuickAsset[],
+    pendingAssets: readonly QuickAsset[],
   ) {
+    // 在首次异步解码前固定写入批次，校验与事务使用相同的记录。
+    const batch = pendingAssets.map((asset) => ({ ...asset }));
     const draft = validateQuickDraft(structuredClone(value));
     // 图片解码是异步操作，必须在进入 IndexedDB 事务前完成，避免异步等待导致事务提前提交/失效。
-    for (const asset of pendingAssets) {
+    for (const asset of batch) {
       checkAssetMetadata(asset);
       if (asset.templateId !== draft.templateId)
         throw new Error("素材归属不匹配");
@@ -100,12 +109,12 @@ export class QuickRepository {
       async () => {
         // 事务内先读当前记录并做乐观锁比较。
         const previous = await this.db.drafts.get(draft.templateId);
-        if (previous) validateQuickDraft(previous);
+        if (previous) validateStored(previous);
         if ((previous?.revision ?? null) !== expectedRevision)
           throw new QuickConflictError();
         if (previous && draft.revision < previous.revision)
           throw new Error("不能写入更旧的草稿版本");
-        for (const asset of pendingAssets) {
+        for (const asset of batch) {
           const old = await this.db.assets.get(asset.id);
           if (old && old.templateId !== draft.templateId)
             throw new Error("素材归属不匹配");
@@ -121,7 +130,7 @@ export class QuickRepository {
           } else {
             const asset = await this.db.assets.get(ref.id);
             if (!asset || asset.templateId !== draft.templateId)
-              throw new Error("素材缺失或归属不匹配");
+              throw new Error("本地图片素材缺失或归属不匹配，请检查草稿引用");
             checkAssetMetadata(asset);
           }
         }

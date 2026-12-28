@@ -32,6 +32,9 @@ const {
   conflict,
   saveStatus,
   saveLabel,
+  checking,
+  health,
+  checkHealth,
   canUndo,
   canRedo,
   begin,
@@ -128,6 +131,12 @@ function addInfo(group: keyof typeof groups) {
       </button>
       <div class="quick-actions">
         <span role="status" :data-save-state="saveStatus">{{ saveLabel }}</span>
+        <button
+          :disabled="checking || busy || transitioning"
+          @click="checkHealth"
+        >
+          {{ checking ? "检查中…" : "存储检查" }}
+        </button>
         <button v-if="saveState === 'error' && !conflict" @click="retrySave">
           重试保存
         </button>
@@ -154,8 +163,12 @@ function addInfo(group: keyof typeof groups) {
       </div>
     </header>
 
+    <div v-if="health" class="quick-health" aria-live="polite">
+      {{ health
+      }}<button aria-label="关闭检查结果" @click="health = ''">×</button>
+    </div>
     <div v-if="message || saveError" class="quick-notice" role="alert">
-      {{ message || saveError }}
+      {{ saveError }} {{ message !== saveError ? message : "" }}
       <button v-if="conflict" @click="reload = true">
         重新加载另一标签页版本
       </button>

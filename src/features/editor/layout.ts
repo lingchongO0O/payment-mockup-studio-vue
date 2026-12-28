@@ -236,3 +236,27 @@ export function browserMeasure(): Measure {
     return ctx.measureText(text).width;
   };
 }
+
+/** 每个工作台单独缓存，导出仍使用独立的 browserMeasure。 */
+export function createPreviewMeasure(
+  raw: Measure = browserMeasure(),
+  limit = 4096,
+) {
+  const widths = new Map<string, number>();
+  const measure: Measure = (
+    text,
+    size,
+    weight,
+    family = "Noto Sans SC Variable",
+  ) => {
+    if (text.length > 128) return raw(text, size, weight, family);
+    const key = [size, weight, family.length, family, text].join(":");
+    const cached = widths.get(key);
+    if (cached !== undefined) return cached;
+    const width = raw(text, size, weight, family);
+    if (widths.size >= limit) widths.clear();
+    widths.set(key, width);
+    return width;
+  };
+  return { measure, clear: () => widths.clear() };
+}

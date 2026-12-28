@@ -128,6 +128,17 @@ export function applyQuickCommand(
  * 同时受“最多 100 步”和“历史快照总字节约 20MiB”两个预算约束，超限时丢弃最旧的快照。
  */
 export class QuickHistory {
+  // 历史快照仅按引用移动，撤销和重做时沿用已计算的 UTF-8 大小。
+  private readonly sizes = new WeakMap<QuickContent, number>();
+  private readonly encoder = new TextEncoder();
+  private snapshotBytes(snapshot: QuickContent) {
+    let size = this.sizes.get(snapshot);
+    if (size === undefined) {
+      size = this.encoder.encode(JSON.stringify(snapshot)).byteLength;
+      this.sizes.set(snapshot, size);
+    }
+    return size;
+  }
   past: QuickContent[] = [];
   future: QuickContent[] = [];
   constructor(public present: QuickContent) {}
@@ -142,7 +153,7 @@ export class QuickHistory {
     this.past = this.past.slice(-budgets.history);
     // 从最新往回累加字节数，超出预算就截掉更旧的部分。
     for (let i = this.past.length - 1; i >= 0; i--) {
-      bytes += new TextEncoder().encode(JSON.stringify(this.past[i])).length;
+      bytes += this.snapshotBytes(this.past[i]);
       if (bytes > budgets.historyBytes) {
         this.past.splice(0, i + 1);
         break;

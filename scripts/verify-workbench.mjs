@@ -33,6 +33,24 @@ try {
   }
   await find("[data-template=wechat-success][aria-current]").waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await button("存储检查").click();
+  await page.getByText(/可见内置图片加载正常/).waitFor();
+  await button("关闭检查结果").click();
+  // 在隔离页面只拦截检查期间的静态素材请求。
+  await page.evaluate(() => {
+    window.savedFetch = window.fetch;
+    window.fetch = (url, ...args) =>
+      String(url).includes("assets/")
+        ? Promise.resolve(new Response(null, { status: 404 }))
+        : window.savedFetch(url, ...args);
+  });
+  await button("存储检查").click();
+  await page.getByText(/静态资源加载失败/).waitFor();
+  await page.evaluate(() => {
+    window.fetch = window.savedFetch;
+    delete window.savedFetch;
+  });
+  await button("关闭检查结果").click();
   await find("[data-group=basic] [aria-expanded]").click();
   await locate("amount.text");
   const amount = input("amount.text");

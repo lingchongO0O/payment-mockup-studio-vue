@@ -679,3 +679,16 @@
   padding: 14px;
   margin: 16px 0;
 }
+
+.quick-health {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 24px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 12px;
+}
+.quick-health button {
+  padding: 2px 8px;
+}

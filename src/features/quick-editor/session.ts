@@ -8,6 +8,7 @@ import {
   SaveCoordinator,
   type SaveState,
 } from "../../services/persistence/coordinator";
+import { storageMessage } from "../../services/storage-health";
 import { inspectImage } from "../../services/assets";
 import { loadBuiltinAsset } from "../../services/builtin-assets";
 import {
@@ -35,6 +36,7 @@ export class QuickSession {
   conflict = false;
   /** 已选中但因保存尚未落盘、暂时只在内存中的图片。 */
   pendingAssets = new Map<string, QuickAsset>();
+  private readonly stagedAt = new WeakMap<QuickAsset, number>();
   private coordinator?: SaveCoordinator<QuickDraft>;
   /** 每次打开模板递增；异步回调发现代际不一致时丢弃结果，避免旧模板污染新模板。 */
   private generation = 0;
@@ -91,11 +93,18 @@ export class QuickSession {
       async (snapshot) => {
         if (this.conflict) throw new QuickConflictError();
         try {
-          await this.repo.saveDraft(snapshot, this.persistedRevision, [
-            ...this.pendingAssets.values(),
-          ]);
-          if (generation === this.generation && !this.disposed)
+          // 排队中的旧快照不能带走后续编辑暂存的图片。
+          const batch = [...this.pendingAssets.values()].filter(
+            (asset) => (this.stagedAt.get(asset) ?? 0) <= snapshot.revision,
+          );
+          await this.repo.saveDraft(snapshot, this.persistedRevision, batch);
+          if (generation === this.generation && !this.disposed) {
             this.persistedRevision = snapshot.revision;
+            for (const asset of batch) {
+              if (this.pendingAssets.get(asset.id) === asset)
+                this.pendingAssets.delete(asset.id);
+            }
+          }
         } catch (error) {
           // 版本冲突：进入冲突态，之后不再自动写库，等待用户明确重新加载。
           if (
@@ -103,7 +112,8 @@ export class QuickSession {
             generation === this.generation
           )
             this.conflict = true;
-          throw error;
+          if (error instanceof QuickConflictError) throw error;
+          throw new Error(storageMessage(error), { cause: error });
         }
       },
       (state, error) => {
@@ -210,6 +220,7 @@ export class QuickSession {
     content.assets[fieldId] = { source: "local", id };
     // Validate the field whitelist before retaining or mutating any state.
     validateQuickDraft({ ...this.draft, content });
+    this.stagedAt.set(asset, this.draft.revision + 1);
     this.pendingAssets.set(id, asset);
     this.change(content);
     return asset;
@@ -230,9 +241,28 @@ export class QuickSession {
       throw new Error("素材归属不匹配");
     return asset.blob;
   }
+  /** 只读核对已落盘的当前模板及其他样式的本地图片引用。 */
+  async checkStorage() {
+    const id =
+      this.draft?.templateId ?? (await this.repo.loadRecentTemplateId());
+    if (!id) throw new Error("没有可检查的本地草稿");
+    const draft = await this.repo.loadDraft(id);
+    if (!draft) throw new Error("本地草稿缺失，未执行写入");
+    const ids = new Set(
+      [draft.content, ...Object.values(draft.content.savedStyles ?? {})]
+        .flatMap((c) => Object.values(c.assets))
+        .filter((ref) => ref.source === "local")
+        .map((ref) => ref.id),
+    );
+    for (const assetId of ids) {
+      const asset = await this.repo.loadLocalAsset(assetId);
+      if (asset?.templateId !== id)
+        throw new Error("本地图片引用缺失或归属不匹配，请重新选择图片");
+    }
+  }
   private fail(error: unknown) {
     this.saveState = "error";
-    this.saveError = error instanceof Error ? error.message : String(error);
+    this.saveError = storageMessage(error);
     this.emit();
   }
   /** 组件卸载时调用：停止定时器并让所有在途异步回调作废。 */
