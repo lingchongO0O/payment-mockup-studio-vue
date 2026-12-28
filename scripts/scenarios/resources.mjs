@@ -20,7 +20,7 @@ export async function runResources({ page, report }) {
     const session = new QuickSession(repo, () =>
       states.push(session.saveState),
     );
-    await session.start("blank");
+    await session.start("wechat-success-night");
     const original = repo.saveDraft.bind(repo);
     let release;
     let gate = true;
@@ -51,13 +51,13 @@ export async function runResources({ page, report }) {
     const second = session.flush();
     release();
     await Promise.all([first, second]);
-    const persisted = await repo.loadDraft("blank");
+    const persisted = await repo.loadDraft("wechat-success-night");
     if (persisted.content.customEntries[0].value !== "第二版")
       throw new Error("latest lost");
     const revision = session.draft.revision;
     session.dispose();
     repo.db.close();
-    const snapshot = createQuickDraft("generic-payment");
+    const snapshot = createQuickDraft("wechat-success");
     const before = JSON.stringify(snapshot);
     const fontLoad = document.fonts.load.bind(document.fonts);
     document.fonts.load = async function (font, text) {

@@ -1,10 +1,6 @@
 import type { TemplateDefinition } from "./definitions";
 import type { QuickContent, GroupId } from "./model";
-export const clockFields = [
-  "statusbar.time",
-  "bill.time.value",
-  "details.time.value",
-];
+export const clockFields = ["statusbar.time", "bill.time.value"];
 export function clockValue(
   value: string,
   short: boolean,

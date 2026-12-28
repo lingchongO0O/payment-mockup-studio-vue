@@ -63,6 +63,9 @@ export class QuickRepository {
   async loadRecentTemplateId(): Promise<TemplateId | undefined> {
     const record = await this.db.settings.get("recentTemplateId");
     if (!record) return undefined;
+    // 旧模板已下架，按首次启动处理，保留旧草稿和关联素材。
+    if (record.value === "generic-payment" || record.value === "blank")
+      return undefined;
     // Use the model whitelist rather than accepting arbitrary keys from local storage.
     try {
       return createQuickDraft(record.value as TemplateId).templateId;

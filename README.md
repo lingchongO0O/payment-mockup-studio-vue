@@ -78,7 +78,7 @@ $env:PMS_BROWSER="chrome,msedge"; npm run test:browser
 
 ## 已有功能
 
-- **7 套模板**：微信支付成功、微信支付成功夜间版、微信账单详情、支付宝支付成功、支付宝账单详情、通用支付界面、空白演示模板。
+- **5 套模板**：微信支付成功、微信支付成功夜间版、微信账单详情、支付宝支付成功、支付宝账单详情。
 - **所见即所得实时预览**：中间画布随编辑即时更新；可缩放、适应窗口、点击预览中的商家头像切换内置头像；浅色/深色主题切换，记住偏好。
 - **字段编辑**：状态栏配置、基本信息、交易信息和其他条目。支持文本、多行内容、数字、金额、日期时间、下拉选项、开关等控件；自带内置图片选择器，当前 V2 范围只支持内置头像/插图替换，不提供本地文件上传入口。
 - **自定义信息**：基本信息、交易信息和其他条目三组都可添加、改名、编辑多行纯文本、显示/隐藏、上下移动或拖动排序、删除；支持撤销/重做、折叠分组、恢复预置显示顺序。
@@ -164,7 +164,7 @@ payment-mockup-studio-vue/
 │  ├─ features/component-registry/      节点样式/内容组件与 views/*.vue
 │  ├─ features/editor/layout.ts         文本测量、换行/布局基线
 │  ├─ features/export/                  quick-export.ts 与 png.ts
-│  ├─ templates/builtins.ts             7 套内置设计模板
+│  ├─ templates/builtins.ts             5 套内置设计模板
 │  ├─ database/quick-repository.ts      Dexie 三表与事务保存
 │  ├─ services/                         内置/本地素材加载、保存协调器
 │  ├─ types/design.ts                   Zod 设计文档 schema 与预算常量

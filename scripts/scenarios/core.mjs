@@ -1,18 +1,17 @@
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 
-/** 七个模板的真实增改、排序、撤销/重做、折叠、刷新持久化和 PNG 下载。 */
+/** 五个模板的真实增改、排序、撤销/重做、折叠、刷新持久化和 PNG 下载。 */
 export async function runCore({ page, channel, base, artifacts, report }) {
   await page.goto(base + "/");
   await page.locator("[data-save-state=saved]").waitFor();
+  assert.equal(await page.locator("[data-template]").count(), 5);
   for (const id of [
     "wechat-success",
     "wechat-success-night",
     "wechat-details",
     "alipay-success",
     "alipay-details",
-    "generic-payment",
-    "blank",
   ]) {
     await page.locator('[data-template="' + id + '"]').click();
     await page
@@ -145,13 +144,13 @@ export async function runCore({ page, channel, base, artifacts, report }) {
     (report.templates ??= []).push(entry);
   }
   report.checks.push(
-    "七模板：三组自定义信息增改/显示隐藏/排序/删除/撤销重做/折叠/刷新持久化",
+    "五模板：三组自定义信息增改/显示隐藏/排序/删除/撤销重做/折叠/刷新持久化",
   );
-  report.checks.push("七张真实下载 PNG：签名、IHDR、模板固定宽度与像素尺寸");
+  report.checks.push("五张真实下载 PNG：签名、IHDR、模板固定宽度与像素尺寸");
   const invalid = await page.evaluate(async () => {
     const { createQuickDraft, validateQuickDraft } =
       await import("/src/features/quick-editor/model.ts");
-    const draft = createQuickDraft("blank");
+    const draft = createQuickDraft("wechat-success-night");
     draft.geometry = { x: 1 };
     try {
       validateQuickDraft(draft);

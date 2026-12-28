@@ -14,7 +14,7 @@ import type {
 /**
  * 模板定义层：连接“可编辑草稿”与“固定视觉模板”的桥梁。
  *
- * - 启动时 build() 会遍历 7 套模板文档，按白名单提取出可编辑字段（FieldDefinition）
+ * - 启动时 build() 会遍历 5 套模板文档，按白名单提取出可编辑字段（FieldDefinition）
  *   和默认内容（QuickContent）；
  * - 用户编辑只修改字段值；
  * - compileDocument() 再把草稿内容回填到模板文档的副本上，供渲染/测量使用。
@@ -87,7 +87,6 @@ const rowKeys: Record<string, string[]> = {
     "help",
   ],
   "alipay-details.recharge-note": ["notice"],
-  "generic-payment.details": ["product", "method", "time"],
 };
 const names: Record<string, string> = {
   merchant: "商家名称",
@@ -105,7 +104,6 @@ const names: Record<string, string> = {
   "payment-info": "支付信息",
   "recharge-note": "充值提示",
   "express-payment": "极速付款",
-  details: "订单信息",
   bill: "账单详情",
   statusbar: "状态栏",
 };
@@ -192,11 +190,7 @@ function build(index: number): TemplateDefinition {
       field.min = 0;
       field.max = property === "battery" ? 100 : 1e12;
     }
-    if (
-      id === "statusbar.time" ||
-      id === "bill.time.value" ||
-      id === "details.time.value"
-    )
+    if (id === "statusbar.time" || id === "bill.time.value")
       field.control = "text";
     fields.push(field);
     const value = item
@@ -230,8 +224,7 @@ function build(index: number): TemplateDefinition {
         ? "basic"
         : n.id === "bill" ||
             n.id === "payment-info" ||
-            n.id === "express-payment" ||
-            n.id === "details"
+            n.id === "express-payment"
           ? "transaction"
           : "other";
     const title = names[n.id] ?? n.id;
@@ -433,7 +426,7 @@ function build(index: number): TemplateDefinition {
     defaults,
   };
 }
-// 模块加载时一次性把 7 套模板都编译成可编辑定义。
+// 模块加载时一次性把 5 套模板都编译成可编辑定义。
 export const definitions = builtins.map((_, i) => build(i));
 const wechat = definitions.find((d) => d.id === "wechat-details")!;
 wechat.name = "微信支付详情";

@@ -93,7 +93,7 @@ function nodeGroup(n: DesignNode): GroupId {
     n.id,
   )
     ? "basic"
-    : ["bill", "details", "payment-info", "express-payment"].includes(n.id)
+    : ["bill", "payment-info", "express-payment"].includes(n.id)
       ? "transaction"
       : "other";
 }
@@ -452,13 +452,7 @@ export function compileQuickScene(
     return delta;
   };
   // 各模板的自定义分组锚点（基于模板原有节点底部位置，逐组向下顺延）。
-  if (draft.templateId === "blank") {
-    let y = 160;
-    for (const g of ["basic", "transaction", "other"] as const) {
-      const delta = custom(g, y);
-      y += delta + (delta ? 70 : 0);
-    }
-  } else if (draft.templateId.startsWith("wechat-success")) {
+  if (draft.templateId.startsWith("wechat-success")) {
     const basic = custom("basic", bottom("amount", 895) + 30, 965);
     const transaction = custom(
       "transaction",
@@ -502,16 +496,6 @@ export function compileQuickScene(
         bottom("recharge-note", 0),
         bottom("bill", 0),
       ) + 26,
-    );
-  } else {
-    custom("basic", bottom("amount", 890) + 40, byId("details")?.y ?? 1100);
-    custom("transaction", bottom("details", 1700) + 35);
-    custom(
-      "other",
-      Math.max(
-        bottom("details", 1700) + 120,
-        ...rows.map((r) => r.y + r.height),
-      ) + 35,
     );
   }
   // 计算所有可见内容的最低点，用于动态高度或固定画布溢出检查。

@@ -9,15 +9,13 @@ import { getDefinition } from "./definitions";
  * 所有从外部进入的数据（IndexedDB、命令结果）都必须经过本文件的校验。
  */
 
-/** 支持的 7 套固定模板 ID（顺序与界面顶部标签一致）。 */
+/** 支持的 5 套固定模板 ID（顺序与界面顶部标签一致）。 */
 export const templateIds = [
   "wechat-success",
   "wechat-success-night",
   "wechat-details",
   "alipay-success",
   "alipay-details",
-  "generic-payment",
-  "blank",
 ] as const;
 export type TemplateId = (typeof templateIds)[number];
 export type GroupId = "basic" | "transaction" | "other";
@@ -170,7 +168,7 @@ export function fieldError(
   if (id === "statusbar.time" && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(value))
     return "时间格式为 00:00 至 23:59";
   // 账单日期时间：格式正确后还要构造 Date 反查一遍，拒绝 2 月 30 日这类不存在的日期。
-  if (id === "bill.time.value" || id === "details.time.value") {
+  if (id === "bill.time.value") {
     const parts = value.match(
       /^(\d{4})(?:年|-)(\d{1,2})(?:月|-)(\d{1,2})日? (\d{1,2}):(\d{2})(?::(\d{2}))?$/,
     );

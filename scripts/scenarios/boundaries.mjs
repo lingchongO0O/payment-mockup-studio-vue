@@ -122,11 +122,13 @@ export async function runBoundaries({
   });
   await page.getByRole("button", { name: "重试保存", exact: true }).click();
   await page.locator("[data-save-state=saved]").waitFor();
-  await page.locator("[data-template=blank]").click();
-  await page.locator("[data-template=blank][aria-current=page]").waitFor();
+  await page.locator("[data-template=alipay-details]").click();
+  await page
+    .locator("[data-template=alipay-details][aria-current=page]")
+    .waitFor();
   const group = page.locator("[data-group=basic]");
   await group.getByRole("button", { name: "＋ 添加信息" }).click();
-  const row = group.locator(".quick-entry");
+  const row = group.locator(".quick-entry").last();
   await row.getByLabel("信息内容", { exact: true }).fill("快照\n".repeat(10));
   await row.getByLabel("信息内容", { exact: true }).blur();
   const oldZoom = await page.locator(".quick-zoom span").innerText();
@@ -154,7 +156,7 @@ export async function runBoundaries({
   assert.ok(scroll.form > 0 && scroll.preview > 0);
   report.boundaries.scroll = scroll;
   await page.setViewportSize({ width: 700, height: 800 });
-  await page.locator("[data-template=blank]").click();
+  await page.locator("[data-template=alipay-details]").click();
   const nav = await page.locator(".quick-tabs").evaluate((element) => ({
     scroll: element.scrollLeft,
     width: element.clientWidth,

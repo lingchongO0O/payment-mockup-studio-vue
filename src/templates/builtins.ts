@@ -11,7 +11,7 @@ import {
 import { builtinAssets, builtinId } from "../services/builtin-assets";
 
 /**
- * 7 套内置模板的静态设计文档（坐标、尺寸、颜色、字体、默认文案、背景图等）。
+ * 5 套内置模板的静态设计文档（坐标、尺寸、颜色、字体、默认文案、背景图等）。
  * 这是模板视觉的“真源”；V2 只能通过 definitions.ts 的白名单字段修改其中的内容文本。
  */
 /** 创建模板节点的辅助函数：默认使用 PingFang 字体，用 Zod 补全并校验属性。 */
@@ -540,36 +540,6 @@ function alipayDetails(): DesignDocument {
   d.components.at(-1)!.visible = false;
   return d;
 }
-function generic(): DesignDocument {
-  const d = blankDocument();
-  d.canvas.background = "#f2f6f3";
-  d.components = [
-    node("Header", "navigation", 80, 160, 1130, 100, {
-      text: "支付界面",
-      trailing: "完成",
-    }),
-    node("Status", "success", 80, 440, 1130, 120, {
-      text: "支付完成",
-      fontSize: 62,
-    }),
-    node("Amount", "amount", 80, 670, 1130, 220, {
-      text: "128.00",
-      currency: "¥",
-      fontSize: 140,
-    }),
-    node("InfoCard", "details", 80, 1100, 1130, 600, {
-      title: "订单信息",
-      padding: 60,
-      radius: 38,
-      items: rows([
-        ["商品", "设计示例"],
-        ["支付方式", "账户余额"],
-        ["时间", "2026-01-01 12:00"],
-      ]),
-    }),
-  ];
-  return d;
-}
 export const builtins = [
   {
     id: "wechat-success",
@@ -600,17 +570,5 @@ export const builtins = [
     name: "支付宝账单详情",
     category: "支付宝",
     document: alipayDetails(),
-  },
-  {
-    id: "generic-payment",
-    name: "通用支付界面",
-    category: "通用",
-    document: generic(),
-  },
-  {
-    id: "blank",
-    name: "空白演示模板",
-    category: "通用",
-    document: blankDocument(),
   },
 ];

@@ -10,7 +10,9 @@ export async function runFaults({ page, context, base, report }) {
   await page.locator("[data-save-state=saved]").waitFor();
   const amount = page.getByLabel("支付金额 · 内容", { exact: true });
   await amount.fill("12.");
-  await page.getByRole("button", { name: "空白演示模板", exact: true }).click();
+  await page
+    .getByRole("button", { name: "微信支付成功 · 夜间", exact: true })
+    .click();
   assert.equal(
     await page
       .locator("[data-template=wechat-success]")
@@ -32,7 +34,7 @@ export async function runFaults({ page, context, base, report }) {
   await amount.fill("20.00");
   await amount.blur();
   await page.locator("[data-save-state=error]").waitFor();
-  await page.locator("[data-template=blank]").click();
+  await page.locator("[data-template=wechat-success-night]").click();
   assert.equal(
     await page
       .locator("[data-template=wechat-success]")
@@ -91,8 +93,6 @@ export async function runFaults({ page, context, base, report }) {
       "wechat-details",
       "alipay-success",
       "alipay-details",
-      "generic-payment",
-      "blank",
     ]) {
       for (const scale of [2, 3]) {
         const draft = createQuickDraft(id);
@@ -139,7 +139,7 @@ export async function runFaults({ page, context, base, report }) {
       onStatus: () => {},
     });
     if (!degraded?.size) throw new Error("degrade broken");
-    const long = createQuickDraft("blank");
+    const long = createQuickDraft("wechat-success-night");
     long.content.customEntries.push({
       id: "long",
       groupId: "basic",
@@ -170,7 +170,7 @@ export async function runFaults({ page, context, base, report }) {
     let failed = false;
     try {
       await exportQuickPNG({
-        snapshot: createQuickDraft("blank"),
+        snapshot: createQuickDraft("wechat-success-night"),
         scale: 1,
         loadAsset: load,
         confirmDegradation: async () => true,
@@ -190,10 +190,10 @@ export async function runFaults({ page, context, base, report }) {
       encodingFailure: true,
     };
   });
-  assert.equal(technical.results.length, 14);
+  assert.equal(technical.results.length, 10);
   for (const item of technical.results)
     assert.ok(item.width > 0 && item.height > 0 && item.bytes > 0);
   report.faults = technical;
-  report.checks.push("七模板 2x/3x 共 14 张离屏导出读取真实 IHDR 尺寸");
+  report.checks.push("五模板 2x/3x 共 10 张离屏导出读取真实 IHDR 尺寸");
   report.checks.push("资源缺失可取消或确认降级；超长溢出与编码失败均拒绝导出");
 }

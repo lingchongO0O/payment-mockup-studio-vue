@@ -23,8 +23,10 @@ export async function runReopen({ channel, base, artifacts, report }) {
     let page = await context.newPage();
     await page.goto(base + "/");
     await page.locator("[data-save-state=saved]").waitFor();
-    await page.locator("[data-template=blank]").click();
-    await page.locator("[data-template=blank][aria-current=page]").waitFor();
+    await page.locator("[data-template=wechat-success-night]").click();
+    await page
+      .locator("[data-template=wechat-success-night][aria-current=page]")
+      .waitFor();
     const group = page.locator("[data-group=transaction]");
     await group.getByRole("button", { name: "＋ 添加信息" }).click();
     await group.getByLabel("信息名称", { exact: true }).fill("进程恢复");
@@ -40,7 +42,9 @@ export async function runReopen({ channel, base, artifacts, report }) {
     page = await context.newPage();
     await page.goto(base + "/");
     await page.locator("[data-save-state=saved]").waitFor();
-    await page.locator("[data-template=blank][aria-current=page]").waitFor();
+    await page
+      .locator("[data-template=wechat-success-night][aria-current=page]")
+      .waitFor();
     assert.equal(
       await page.getByLabel("信息名称", { exact: true }).inputValue(),
       "进程恢复",
